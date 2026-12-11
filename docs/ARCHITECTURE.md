@@ -25,3 +25,11 @@ plan 只生成待执行分工，原样 nextCall 交给主 AI 调用。监听原 
 学生确认只约束最终校园报告，不阻挡需求讨论或委派。模型不具备 confirm 权限；需求修改使旧确认、报告、协作结论过期。这些约束不是对 DSH 全部通用工具的全局沙箱。
 
 数据继续在 Profile/data/xinqiao-campus-partner/。不改原委派安装与数据，不下载 CLI，不改变凭据。Windows 与全部 CLI 的实际效果由单独环境验收，不由本机功能测试推定。
+
+## 执行可视化层（preview.2）
+
+execution.js 只读原生 SessionController.follow 的第一个快照与 state，立即关闭观察句柄；读取范围仅来自项目绑定的主对话及该轮真实任务，所有者连接认证之后才能访问，不接受任意 session_id。完成任务投影按精确 request/endSeq 缓存；上游无法核对终态时不复用该缓存。可见文本投影支持原生 text-chunks / text-delta / block-end，不展示 reasoning，不因出现文本或 turn/end 就替代原委派完成证据。
+
+client.js 的指挥台包括关系图、并排 CLI 窗口和原生事件时间线；按实际阶段显示标记，不模拟进度百分比。约 1.6 秒同步一次，页面切走或卸载中止读取，已完成任务复用投影缓存。不触发额外 LLM 调用。校园表单、资料和报告进入独立页签。
+
+冷启动后主对话可尚未进入 live AgentRegistry。已验证并绑定的原生父对话通过 SessionController.prompt 恢复，继续使用持久化模型和权限，不再因 agents.get 缺失而拒绝合法所有者请求；模型工具仍强制真实当前主对话与写权限。

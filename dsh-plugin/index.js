@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { CampusStore, projectView } from './store.js'
 import { CampusCollaboration, COLLABORATION_TOOL, collaborationView } from './collaboration.js'
+import { createExecutionReader } from './execution.js'
 
 export const name = 'xinqiao-campus-partner'
 export const inject = ['tools','systemPrompt','skills','connection','agents','sandboxPolicy','workingDirectory','profileContext','sessionController']
@@ -43,7 +44,7 @@ export async function apply(ctx,config={}) {
   const directory=config.directory??join(profile.dir,'data','xinqiao-campus-partner')
   const store=new CampusStore(directory)
   await store.list()
-  ctx.provide('xinqiaoCampus',{store,directory,version:'0.3.0-preview.1'})
+  ctx.provide('xinqiaoCampus',{store,directory,version:'0.3.0-preview.2'})
   ctx.effect(()=>()=>store.queue)
   const sessionFor = async (agent,{write=false}={}) => {
     if (!agent?.session?.id || get(ctx,'agents')?.get?.(agent.session.id)!==agent || agent.id!==agent.session.id) fail('需要当前真实 DSH 主对话','CAMPUS_DENIED')
@@ -67,10 +68,14 @@ export async function apply(ctx,config={}) {
     tool:()=>get(ctx,'tools')?.get?.('harness_session'),
     controller:()=>get(ctx,'localHarnessVisibleController'),
     prompt:typeof get(ctx,'sessionController')?.prompt==='function'?async(sessionId,requestId,text)=>{
-      await sessionFor(get(ctx,'agents').get(sessionId),{write:true})
+      // Projects can only bind a validated native parent. A cold parent is restored
+      // by the native prompt controller; requiring agents.get here rejects it after restart.
+      const live=get(ctx,'agents').get(sessionId)
+      if(live)await sessionFor(live,{write:true})
       return get(ctx,'sessionController').prompt({sessionId,requestId,content:[{type:'text',text}],mode:'queue',clientTimeZone:'Asia/Taipei'},new AbortController().signal)
     }:undefined,
   })
+  const executions=createExecutionReader(get(ctx,'sessionController'))
   // Observe the original executor. Its permissions, guards, adapters and watches remain authoritative.
   ctx.on('tools/execute',async(exec,next)=>{await collaboration.before(exec);return next()})
   ctx.on('tools/result',(exec,result)=>{void collaboration.observe(exec,result).catch(error=>ctx.logger?.warn?.('校园协作结果记账失败，请从原委派回读',error))})
@@ -126,8 +131,12 @@ export async function apply(ctx,config={}) {
           return new Response(bytes,{headers:{'content-type':'application/zip','content-disposition':'attachment; filename="xinqiao-campus-report.zip"','cache-control':'no-store'}})
         }
         if(action==='view')return json({project:projectView(await collaboration.refresh(url.searchParams.get('project_id')))})
+        if(action==='execution'){
+          const project=await collaboration.refresh(url.searchParams.get('project_id'))
+          return json({collaboration:collaborationView(project),execution:await executions.read(project,url.searchParams.get('round_id'),request.signal)})
+        }
         if(action!=='snapshot')fail('不支持的查询')
-        return json({version:'0.3.0-preview.1',nativeDsh:true,model:'当前主 AI 调度原委派；不切换主模型',projects:await store.list(),sessions:await nativeSessions(),delegationAvailable:Boolean(get(ctx,'tools')?.get?.('harness_session')),canStart:typeof get(ctx,'sessionController')?.prompt==='function'})
+        return json({version:'0.3.0-preview.2',nativeDsh:true,model:'当前主 AI 调度原委派；不切换主模型',projects:await store.list(),sessions:await nativeSessions(),delegationAvailable:Boolean(get(ctx,'tools')?.get?.('harness_session')),canStart:typeof get(ctx,'sessionController')?.prompt==='function'})
       }
       const body=await bodyOf(request)
       if(!record(body)||Object.keys(body).some(k=>!['action','input'].includes(k))||!record(body.input))fail('操作格式无效')

@@ -74,9 +74,11 @@ test('real export contains editable Word, Markdown, process and original copies'
 test('native DSH registers tools, prompt, skill and authenticated route; model cannot confirm',async t=>{
   const s=await fixture(t),registered=new Map(),routes=[],sections=[],skills=[]
   const agent={id:'live-parent',session:{id:'live-parent'}}
+  const nativePrompts=[]
   const ctx={
     on(){return()=>{}},provide(){},effect(f){const dispose=f();if(typeof dispose==='function')t.after(dispose)},
-    tools:{register(tool){registered.set(tool.name,tool);return()=>registered.delete(tool.name)}},
+    tools:{get:name=>name==='harness_session'?{parameters:{properties:{harness:{enum:['codex']}}}}:registered.get(name),register(tool){registered.set(tool.name,tool);return()=>registered.delete(tool.name)}},
+    sessionController:{async prompt(request){nativePrompts.push(request);return {accepted:true}}},
     systemPrompt:{section(v){sections.push(v);return()=>{}}},skills:{register(v){skills.push(v);return()=>{}}},
     agents:{get:id=>id===agent.id?agent:undefined,rootOf:async a=>a,list:()=>[agent]},
     sandboxPolicy:{resolve:()=>({mode:'workspace-write'})},
@@ -94,6 +96,11 @@ test('native DSH registers tools, prompt, skill and authenticated route; model c
   const response=await routes[0].fetch(new Request('http://localhost'+ENDPOINT,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'confirm',input:{projectId:p.id,revision:1}})}))
   assert.equal(response.status,201)
   assert.equal(JSON.parse(await tool.execute({action:'view',project_id:p.id},{agent})).isConfirmed,true)
+  const liveGet=ctx.agents.get
+  ctx.agents.get=()=>undefined
+  const cold=await routes[0].fetch(new Request('http://localhost'+ENDPOINT,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'collaborate',input:{projectId:p.id,goal:'恢复主对话并调度'}})}))
+  assert.equal(cold.status,202);assert.equal(nativePrompts[0].sessionId,agent.id)
+  ctx.agents.get=liveGet
   ctx.connection.admit=()=>({peer:{principal:{kind:'guest'}}})
   assert.equal((await routes[0].fetch(new Request('http://localhost'+ENDPOINT))).status,403)
   ctx.sandboxPolicy.resolve=()=>({mode:'read-only'})

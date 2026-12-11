@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
-$archive = Join-Path $PSScriptRoot 'local-dsh-campus-partner-0.3.0-preview.1.tgz'
+$archive = Join-Path $PSScriptRoot 'local-dsh-campus-partner-0.3.0-preview.2.tgz'
 if (!(Test-Path -LiteralPath $archive)) { throw '请先解压完整发行包。' }
 $expected = ((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'SHA256SUMS') -TotalCount 1) -split '\s+')[0]
 $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()

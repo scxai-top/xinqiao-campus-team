@@ -7,7 +7,7 @@ if [[ ! -x "$launcher" ]]; then
   read '?按回车关闭'
   exit 1
 fi
-archive="$PWD/local-dsh-campus-partner-0.3.0-preview.1.tgz"
+archive="$PWD/local-dsh-campus-partner-0.3.0-preview.2.tgz"
 if [[ ! -f "$archive" ]]; then
   echo '请将本安装脚本与原生插件 tgz 放在同一个目录。'
   exit 1

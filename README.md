@@ -1,8 +1,8 @@
-# 鑫桥校园协作：委派工作台
+# 鑫桥 · 委派指挥台
 
 **安装在 DeepSeek Harness 里的委派协作工作台。当前主 AI 拆解任务，真正调动其他 AI 独立研究、质疑与补充，再回收观点并说明取舍；学生决定下一步。**
 
-当前版本：**0.3.0-preview.1 原生插件**。早期 `v0.1.0-preview.1` 是已停止采用的独立网页尝试，**请不要下载旧版来安装 DSH**。Python 网页源码移入 `legacy-web/`，只留作 Git 历史回退；当前安装包没有 DeepTutor、Python、假模型或独立 HTTP 服务器。
+当前版本：**0.3.0-preview.2 原生插件**。早期 `v0.1.0-preview.1` 是已停止采用的独立网页尝试，**请不要下载旧版来安装 DSH**。Python 网页源码移入 `legacy-web/`，只留作 Git 历史回退；当前安装包没有 DeepTutor、Python、假模型或独立 HTTP 服务器。
 
 作者及开发者：单蔡鑫，3239004397@qq.com。
 
@@ -10,22 +10,30 @@
 
 ## 下载哪一个
 
-前往 Releases，选择 **DSH 原生插件 v0.3.0-preview.1**，下载 `xinqiao-dsh-campus-0.3.0-preview.1.zip`，解压。
+前往 Releases，选择 **DSH 原生插件 v0.3.0-preview.2**，下载 `xinqiao-dsh-campus-0.3.0-preview.2.zip`，解压。
 
-- macOS：双击 `install-macos.command`，脚本调用本机官方 DSH CLI。保存输入并重启 DSH 后，左侧可见「校园协作」。
+- macOS：双击 `install-macos.command`，脚本调用本机官方 DSH CLI。保存输入并重启 DSH 后，左侧可见「委派指挥台」。
 - Windows：需要官方 `dsh` 已在 PATH，运行解压后的 `install-windows.ps1`。跨平台源码与脚本已提供，**Windows 尚未真机验收**。
-- 熟悉 CLI 的用户可直接下载 `local-dsh-campus-partner-0.3.0-preview.1.tgz` 安装：
+- 熟悉 CLI 的用户可直接下载 `local-dsh-campus-partner-0.3.0-preview.2.tgz` 安装：
 
 ```sh
-dsh plugin --profile desktop add /绝对路径/local-dsh-campus-partner-0.3.0-preview.1.tgz --offline --ignore-scripts --config.auto-install-peers=false
+dsh plugin --profile desktop add /绝对路径/local-dsh-campus-partner-0.3.0-preview.2.tgz --offline --ignore-scripts --config.auto-install-peers=false
 ```
 
 插件兼容声明：DSH >=0.2.2-rc.1 <0.3.0。初版实测 macOS Apple Silicon。离线安装包包含解析与导出依赖，不需要安装其他模型 CLI。
 
+## 委派过程可视化
+
+主界面以委派为主题：主 AI 调度节点与各 CLI 的关系图、每个 CLI 的独立执行窗口、实际可见输出、工具调用事件、真实耗时和步骤、结果回收与逐项取舍。执行窗口默认展开，可点击关系图节点选中对应窗口，随时打开原生执行会话。
+
+执行观察只读取原生 SessionController 的 follow 开场快照、可见输出流基线和 state；不发送新模型消息、不产生额外模型调用，也不伪造百分比、模拟命令或执行日志。每约 1.6 秒同步一次，非逐 token 推送。某 CLI 未提供中间可见输出时会显示等待，保留真实终态核对规则。
+
+校园协作作为当前应用场景；需求、文件、来源和报告移到「应用需求」「资料与来源」「报告与交付」页签，委派过程默认置于首页。代码层仍是独立校园插件连接原委派核心，未声称已建立可动态安装的通用应用插件市场。
+
 ## 怎么用
 
 1. 在 DSH 主对话说：“创建校园协作项目，帮助我们分析社团资料交接的需求。”主模型保持原选择。
-2. 点击标题栏「校园协作」进入工作台，填写本轮团队目标，点击 **让主 AI 发起真实协作**。
+2. 点击标题栏「委派指挥台」进入工作台，填写本轮团队目标，点击 **让主 AI 发起真实协作**。
 3. 请求进入绑定的原生主对话；主 AI 读取需求，调用 `campus_collaboration plan` 保存分工，再原样调用返回的原 `harness_session delegate` 参数执行。**保存计划不等于已经执行**。
 4. 面板首位查看每个角色、选用 CLI、独立问题、实际子对话、执行状态和回收观点；可随时打开 **原委派管理** 查看连接、任务、待处理权限。没有可用连接时会如实报错，不伪造团队。
 5. 对有实质分歧的观点，主 AI 可用 `depends_on` 发起第二轮针对性质疑。最后 `conclude` 逐项写明采纳、保留或不采纳及原因。
