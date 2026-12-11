@@ -75,7 +75,7 @@ test('native DSH registers tools, prompt, skill and authenticated route; model c
   const s=await fixture(t),registered=new Map(),routes=[],sections=[],skills=[]
   const agent={id:'live-parent',session:{id:'live-parent'}}
   const ctx={
-    provide(){},effect(f){const dispose=f();if(typeof dispose==='function')t.after(dispose)},
+    on(){return()=>{}},provide(){},effect(f){const dispose=f();if(typeof dispose==='function')t.after(dispose)},
     tools:{register(tool){registered.set(tool.name,tool);return()=>registered.delete(tool.name)}},
     systemPrompt:{section(v){sections.push(v);return()=>{}}},skills:{register(v){skills.push(v);return()=>{}}},
     agents:{get:id=>id===agent.id?agent:undefined,rootOf:async a=>a,list:()=>[agent]},

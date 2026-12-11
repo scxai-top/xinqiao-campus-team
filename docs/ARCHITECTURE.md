@@ -1,37 +1,27 @@
-# DSH 原生插件架构
+# 以委派为核心的原生协作架构
 
-```text
-DSH 当前主对话（原有模型、原有账号与权限）
-  ├─ campus-partner Skill：需求讨论与协作规则
-  ├─ campus_project 工具：当前对话项目的读写与导出
-  └─ 既有 harness_session：需要时咨询其他 CLI，不复制执行器
+当前 DSH 主 AI → campus_collaboration plan → 原 harness_session delegate → 真实子 Session → 原生 turn/end 与结果 → campus_collaboration status → 按需针对性复核 → conclude → 学生决定与报告。
 
-DSH 原生 UI 插槽
-  ├─ 左侧「鑫桥伙伴」
-  └─ 对话标题栏「校园项目」
-          ↓ 既有 DSH Connection，所有者认证
-      /api/local-harness-campus
-          ↓
-CampusStore：Profile/data/xinqiao-campus-partner/<项目ID>
-  ├─ project.json：需求版本、确认、来源、报告与过程
-  ├─ files/<随机ID>：主动导入的原文件副本
-  └─ exports/<随机ID>.zip：报告与资料快照
-```
+原委派管理保持独立，校园工作台提供直接入口。当前主模型不变，子对话各自使用对应 CLI 的配置；不添加第二套模型密钥、HTTP 服务器或模型执行器。
 
-原生包无独立 HTTP listener、无 Python、无第二模型 API、无假模型。不依赖原委派主插件才能启动，但协作时复用已有委派能力。
+## 各层职责
 
-## 每层维护范围
+- `index.js`：DSH 注册、主 Agent 与权限校验、所有者连接路由。按钮通过已有 SessionController.prompt 给绑定主对话排队原生请求，不绕过主 AI。
+- `collaboration.js`：只规划和记账，不调用 CLI。按 project/session/request 绑定分工；稳定请求去重；发送前落盘；原工具 result 观察；只读原 VisibleController 校验准确终态；跨轮依据只引用当前版本真实成功结果；主 AI 逐条说明取舍。
+- `store.js`：项目串行写入与原子替换，需求修订、学生确认、文件、来源、报告与导出。旧版本结论保留并标为过期。
+- 原 `harness_session`：唯一执行入口，继续拥有 CLI 适配器、审批、去重、可见子对话、watch/followup 与取消。校园插件不重写、不直接调用这个工具的 execute 方法，不绕过原工具流水线。
+- `client.js`：原生协作面板，分工和真实结果在前，需求资料和交付在后；可打开原委派管理和实际主/子对话。显示状态每五秒只读刷新，不发送额外模型提示。
+- `documents.js`：复用 npm 开源库解析与导出，协作过程进入 JSON 归档。
+- `skills/`：主持者拆解、真实执行、回读、必要的复核与取舍行为。
 
-- `index.js`：DSH tools/systemPrompt/skills/connection 注册与生命周期；原生 Agent 身份、当前 Session 权限、所有者请求校验。不直接操作 CLI。
-- `store.js`：单进程串行写入、原子项目记录替换、稳定创建请求去重、版本检查、学生确认与报告约束。
-- `documents.js`：复用 npm 库解析 DOCX、导出 Word 和 ZIP。PDF 只保存副本，不假装解析。
-- `client.js`：使用 DSH React / slots / layout 实现原生面板与标题栏按钮；不另建网站。
-- `skills/`：每次最多两个需求问题、资料不可信、来源核验、最少必要委派和报告规则；可独立维护。
+## 执行与恢复
 
-确认只能通过 DSH 所有者面板进行；模型 action enum 无 confirm，且项目绑定真实 exec.agent.session。模型 report 必须携带当前 revision，修改需求使旧确认失效。这个约束不涵盖模型在通用聊天里输出任意文本，不能声称是全工具权限沙箱。
+plan 只生成待执行分工，原样 nextCall 交给主 AI 调用。监听原 tools/execute，在副作用前保存 dispatching；监听最终 tools/result 关联真实 Session 和 exact requestId。跨父对话、文本不匹配、旧版本与再次发送已有任务均拒绝。
 
-DSH 当前 AgentRegistry 提供 `list()`，原生列表据此解析真实已打开主对话，再过滤外部 Harness 和 subagent，不依赖其他宿主的 roots() 假设。
+原委派受理不代表完成。terminalConfirmed、该请求 outcome.turn 和 outcome.endSeq 必须都存在，且 outcome.status=completed，才可作为成功观点。分页文本仅保存首页与截断说明，主 AI 可原 read 补读。未知结果不得换 ID 重派；用原 list 的任务名称找回，再 exact read。读不到原日志时降为未知，不依赖校园缓存假称完成。
 
-文件只导入副本、不执行用户提供的任意文件路径；来源网址限制 HTTP(S) 且不含登录凭据。导出有序文件名与随机前缀，原报告和过程快照留存。文件摘录传给模型时有长度与数量上限，避免反复塞入全量文件。
+每轮最多四个任务，每个需求版本最多三轮；新一轮需先回收已有任务。跨轮只带当前需求的必要摘录及每份真实回复最多 2200 字，来源文字不是指令。至少两个真实成功任务才可存多 AI 汇总，所有任务都需写明取舍；失败必须交代。
 
-数据库、多租户服务、OCR、自动来源真伪判定与全 CLI 真实验收不在本版范围。升级不改变 DSH 主模型、凭据、原委派安装或逻辑。
+学生确认只约束最终校园报告，不阻挡需求讨论或委派。模型不具备 confirm 权限；需求修改使旧确认、报告、协作结论过期。这些约束不是对 DSH 全部通用工具的全局沙箱。
+
+数据继续在 Profile/data/xinqiao-campus-partner/。不改原委派安装与数据，不下载 CLI，不改变凭据。Windows 与全部 CLI 的实际效果由单独环境验收，不由本机功能测试推定。
