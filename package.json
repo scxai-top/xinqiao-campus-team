@@ -1,0 +1,9 @@
+{
+  "name": "xinqiao-campus-team-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/native/*.test.mjs",
+    "pack": "node scripts/pack-native.mjs"
+  }
+}

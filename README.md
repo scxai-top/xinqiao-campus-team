@@ -1,81 +1,77 @@
-# 鑫桥伙伴 · 学生需求与实践工作台
+# 鑫桥伙伴：DSH 原生校园协作插件
 
-**先和学生聊清需求，再帮助学生寻找思路、收集信息、整理文件与形成报告。**
+**安装在 DeepSeek Harness 里面。使用当前 DSH 对话模型，先和学生讨论需求，再帮助找思路、整理资料与生成报告。**
 
-这是一款基于 **DeepTutor 1.7.6** 的校园场景适配初版，而非重新开发整套聊天、资料库和研究系统。DeepTutor 提供成熟 Web 界面与主要 AI 能力；本仓库增加需求确认、文件副本分类、来源登记、报告包导出及校园协作规则。原 DSH 委派插件不受修改。
+当前版本：**0.2.0-preview.2 原生插件**。早期 `v0.1.0-preview.1` 是已停止采用的独立网页尝试，**请不要下载旧版来安装 DSH**。Python 网页源码移入 `legacy-web/`，只留作 Git 历史回退；当前安装包没有 DeepTutor、Python、假模型或独立 HTTP 服务器。
 
-作者 / 开发者：单蔡鑫，3239004397@qq.com
+作者及开发者：单蔡鑫，3239004397@qq.com。
 
-源码：https://github.com/scxai-top/xinqiao-campus-team
+项目：https://github.com/scxai-top/xinqiao-campus-team
 
-许可证：Apache-2.0；保留 [NOTICE](NOTICE) 与 [第三方说明](THIRD-PARTY-NOTICES.md)。
+## 下载哪一个
 
-## 先运行
+前往 Releases，选择 **DSH 原生插件 v0.2.0-preview.2**，下载 `xinqiao-dsh-campus-0.2.0-preview.2.zip`，解压。
 
-需要 Python **3.12–3.14**、Node.js **20+** 和 uv。推荐 Python 3.12。macOS 本机已安装运行依赖；其他电脑首次安装需联网下载开源底座及依赖。
-
-```sh
-git clone https://github.com/scxai-top/xinqiao-campus-team.git
-cd xinqiao-campus-team
-uv venv --python 3.12
-uv pip install --python .venv/bin/python -r requirements-lock.txt
-uv pip install --python .venv/bin/python --no-deps -e .
-.venv/bin/python -m xinqiao.launch
-```
-
-Windows 把 Python 路径换成 `.venv\Scripts\python.exe`，完成安装后双击 `start.bat`；macOS 可双击 `start.command`。Windows 启动脚本已提供，尚未在 Windows 真机验收。
-
-也可直接执行 `uv pip install --python .venv/bin/python -e .` 安装声明依赖；底座版本固定为 1.7.6，间接依赖会按当时版本解析。已验证环境的版本保存在 `requirements-lock.txt`。
-
-默认入口：**http://localhost:3783/api/campus**。两个服务均绑定 `127.0.0.1`，仅供本机单人使用。
+- macOS：双击 `install-macos.command`，脚本调用本机官方 DSH CLI。保存输入并重启 DSH 后，左侧可见「鑫桥伙伴」。
+- Windows：需要官方 `dsh` 已在 PATH，运行解压后的 `install-windows.ps1`。跨平台源码与脚本已提供，**Windows 尚未真机验收**。
+- 熟悉 CLI 的用户可直接下载 `local-dsh-campus-partner-0.2.0-preview.2.tgz` 安装：
 
 ```sh
-# 后台启动（确认前后端都可访问后才报告成功）
-.venv/bin/python -m xinqiao.launch --detach --no-browser
-# 停止本项目启动的进程；不停止原 DSH
-.venv/bin/python -m xinqiao.launch --stop
+dsh plugin --profile desktop add /绝对路径/local-dsh-campus-partner-0.2.0-preview.2.tgz --offline --ignore-scripts --config.auto-install-peers=false
 ```
 
-## 真实模型与本地演示要分清
+插件兼容声明：DSH >=0.2.2-rc.1 <0.3.0。初版实测 macOS Apple Silicon。离线安装包包含解析与导出依赖，不需要安装其他模型 CLI。
 
-首次启动默认选择 **“本地流程演示 · 非真实模型”**。它是明确标注的固定规则响应，用于在没有密钥时演示讨论、人工确认、资料归档与导出；不会进行真正的语义推理、联网研究或多模型协作，也不消耗模型 token。
+## 怎么用
 
-真实使用：在底座的 **设置 → 语言模型 / 提供商** 中，配置你自己的 DeepSeek 或其他支持的模型，并选择为当前模型。校园规则会作为 always-on skill 注入；`campus_project` 工具按需加载。真实模型调用需要有效密钥和网络，本次未使用真实 DeepSeek API 完成验收，不承诺首次配置即成功。
+1. 在 DSH 新建或打开一个 **DeepSeek 主对话**，保持原有模型。
+2. 对它说：**“请用鑫桥伙伴和我讨论校园项目需求，每次最多问两个关键问题，并保存需求草稿。”**
+3. 点对话右上角「校园项目」，或左侧「鑫桥伙伴」，查看六项需求卡片。学生检查保存的内容后亲自确认；模型不能代确认。
+4. 在面板导入资料副本、选择分类、登记来源。原 DSH 对话用 `campus_project view` 读取相关摘录；搜索收集使用 DSH 当前真实可用工具。
+5. 确认后让原对话比较思路、撰写草稿，通过 `campus_project report` 保存，再 `export`。面板下载 ZIP，含 **Word、Markdown、需求过程 JSON、资料副本**。
+6. 修改需求后，旧确认失效。旧报告保留版本标记，不冒充最新结果。
 
-DSH 伙伴：复用底座原有 `DeepSeekHarnessBackend`，支持 Python SDK 与 `dsh --profile headless`。macOS 启动器会把官方 DSH App 内 CLI 加入本项目进程的 PATH；其他平台需用户将 dsh 安装到 PATH。默认咨询预算 2 次，CLI 只读、不自动批准写操作。**本机 headless 入口检查返回 MISSING_CREDENTIAL；需用户自行在 DSH 配置该入口凭据。** 不复制或读取原桌面插件密钥，不改变原对话使用的模型。
+这次已在实际 DSH 桌面用当前 **DeepSeek-V4.1-Flash** 完成合成场景验收：真实调用技能和校园工具、两个问题卡片、草稿写回、面板确认、上传示例文件、来源登记、模型报告、导出及系统保存对话框下载。没有使用固定规则回复冒充模型结果，也没有修改或读取模型凭据。
 
-注意：该桥接是 DeepTutor 原生 DSH 咨询接口，不是把原插件的 `harness_session` 控制器复制进新项目，也没有声称二者会话能直接互通。DSH 的 SDK 路径可能采用 SDK 自己的权限行为；未实测的接入不能当成只读保障。
+## 和原委派插件的关系
 
-## 五分钟演示
+原来的鑫桥委派主插件保持独立，安装包与逻辑不改。校园插件只注册自己的 `campus_project` 工具、`campus-partner` 技能与面板。
 
-1. 打开首页，说明底座来源与“学生先确认需求”的特色。
-2. 点击“建立校园活动示例”，展示六项需求卡片；此时导出按钮不可用。
-3. 进入讨论伙伴，发送一个校园项目想法；演示模式会清楚标注固定流程，并先提两个问题。回到需求中心，补充或修改六项内容、保存。
-4. 由演示者阅读后点击确认。导入一份自备 TXT/MD/DOCX/PDF/CSV，选分类；登记一条来源，展示“待学生核验”。原文件不移动。
-5. 点击生成本地模板报告包，下载 ZIP：含可编辑 Word、Markdown、需求与过程记录及资料副本。修改需求后再次保存，原确认失效，旧报告保留版本标记。
+需要其他模型解决独立子问题时，主对话沿用已有 `harness_session`。校园插件不复制 CLI 适配器、不另外启动 headless DSH、不改变主模型。没有可用 CLI 时可直接用当前主模型完成校园需求流程。
 
-真实模型配置完成后，聊天中粘贴需求页给出的项目关联语句，伙伴可读取项目、更新草稿、收录来源并导出模型撰写的报告。导出工具拒绝未经学生确认的项目。
+子任务只交付相关需求摘要和必要资料，复用稳定请求ID，不盲重试；这些规则由校园技能补充，真正受理、权限、生命周期和回读继续归现有委派运行时。本次没有重复测试所有外部 CLI，不把校园报告通过说成全 CLI 验收。
 
-## 初版能力与边界
+## 已实现与边界
 
-| 能力 | 本仓库实现 / 复用范围 |
+| 能力 | 当前情况 |
 |---|---|
-| 需求讨论 | 复用 DeepTutor 对话；增加校园引导规则，每次最多两个关键问题；真实效果仍依赖模型遵守规则 |
-| 需求确认 | 后端执行：六项必填、版本校验、学生页面确认、变更失效；模型工具不提供确认操作 |
-| 资料整理 | 导入副本、分类、SHA-256 去重、提取文字；不执行电脑全盘文件移动或删除 |
-| 信息收集 | 复用 DeepTutor 搜索、网页、研究模式；新增来源登记。网络和提供商可能需要配置 |
-| 思路报告 | 经确认后导出 DOCX + MD + JSON + 文件副本；本地模板与模型草稿分别标记 |
-| AI 协作 | 复用底座 DSH 等伙伴机制，增加简短任务与咨询预算规则；真实 DSH 认证未联通 |
-| 保存与回退 | 数据存在 `.local/`，源代码用 Git；没有自动上传个人资料 |
+| 需求讨论 | 直接使用 DSH 模型及原生问题卡片，真实验收已通过 |
+| 学生确认 | 需求版本校验、六项必填、面板确认、修改失效；只约束校园报告工具 |
+| 文件整理 | 用户主动导入副本、四类归档、SHA-256 去重，不移动原件 |
+| 文档阅读 | TXT/MD/CSV/DOCX 文字摘录；最多返回必要片段，超长明确标记 |
+| PDF | **只归档，未实现 PDF 解析与 OCR**。可另用 DSH 原生附件阅读，不能声称插件已读完 |
+| 信息收集 | 用当前 DSH 实际可用的搜索/网页工具；登记来源一律待学生核验，不能自动判真 |
+| 报告 | 当前模型真实草稿，可编辑、版本绑定，导出 ZIP 实测成功 |
+| 其他模型咨询 | 复用已安装委派插件，不新增一套执行器；本轮未重新验收所有 CLI |
 
-这是本机初版，**不作为多人服务部署**。扩展项目按本机单人范围存储，尚未适配底座多账号隔离；开启底座多账号并不自动使本扩展支持多租户。通用聊天/写作仍由底座提供，校园确认门槛只约束本扩展的报告导出工具，不是对所有模型输出的权限沙箱。
+初版每文件 5 MB、每项目 30 MB / 40 份附件，最多 100 条来源、20 份报告、200 个项目。数据在当前 DSH Profile 的 `data/xinqiao-campus-partner/`，与原委派数据分开。
 
-PDF 扫描件可能无法提取文字；超过 100 页 PDF 拒绝导入；单文件 10 MB、项目附件 40 MB；文字截断会记录。初版未实现 OCR、复杂批量文件重命名、全自动可信信息验证。后续增加功能应作为独立适配模块维护。
+所有者面板可管理本机项目，模型工具只访问当前主对话绑定的项目；只读对话拒绝校园写入。这个确认是需求流程约束，不是对 DSH 所有通用工具或模型文本的权限沙箱。报告草稿、检索结果仍需学生核验，不宣称已验证学生实际收益或参赛资格。
 
-## 开发与验证
+## 开发与回退
 
 ```sh
-.venv/bin/python -m unittest discover -s tests -v
+npm ci --prefix dsh-plugin --ignore-scripts --no-audit --no-fund
+npm test
+npm run pack
 ```
 
-架构见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，开源选择证据见 [docs/RESEARCH.md](docs/RESEARCH.md)，比赛演示与表述见 [docs/DEMO.md](docs/DEMO.md)。不把模板响应、模拟用例或静态阅读当成真实模型验收。
+运行与构建使用 Node.js 22+。主代码只在 `dsh-plugin/`，数据和构建包不进入 Git。源码、第三方声明、原生架构和验收范围均在当前仓库；`legacy-web/` 与 `docs/legacy-web/` 是旧方案，**不进入原生插件包**。
+
+卸载当前插件（保留当前 Profile 的校园数据，不动原委派）：
+
+```sh
+dsh plugin --profile desktop remove @local/dsh-campus-partner --offline --ignore-scripts --config.auto-install-peers=false
+```
+
+保存输入并重启 DSH。版权与修改部分 Apache-2.0，依赖保留各自许可，见 NOTICE、LICENSE、THIRD-PARTY-NOTICES.md。不能删除应保留的第三方声明后宣称全部从零开发。

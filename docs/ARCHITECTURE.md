@@ -1,41 +1,37 @@
-# 架构与维护边界
-
-这是 **DeepTutor 适配发行项目**，不是把旧委派平台换名字，也不是重新写一个大平台。
+# DSH 原生插件架构
 
 ```text
-浏览器
-  ├─ /api/campus：鑫桥校园需求中心（本仓库的小扩展）
-  └─ /chat /resources /research /co_writer：DeepTutor 原有界面
-       ↓ 同源代理
-DeepTutor FastAPI app + xinqiao.app 的附加路由
-  ├─ 原有 AI agent loop / 文件 / 搜索 / 笔记
-  ├─ campus_project 工具（支持的 BaseTool 接口）
-  └─ 原生 DeepSeekHarnessBackend → SDK / headless CLI
-       ↓
-校园数据：.local/data/user/workspace/campus-projects/<随机项目ID>
+DSH 当前主对话（原有模型、原有账号与权限）
+  ├─ campus-partner Skill：需求讨论与协作规则
+  ├─ campus_project 工具：当前对话项目的读写与导出
+  └─ 既有 harness_session：需要时咨询其他 CLI，不复制执行器
+
+DSH 原生 UI 插槽
+  ├─ 左侧「鑫桥伙伴」
+  └─ 对话标题栏「校园项目」
+          ↓ 既有 DSH Connection，所有者认证
+      /api/local-harness-campus
+          ↓
+CampusStore：Profile/data/xinqiao-campus-partner/<项目ID>
+  ├─ project.json：需求版本、确认、来源、报告与过程
+  ├─ files/<随机ID>：主动导入的原文件副本
+  └─ exports/<随机ID>.zip：报告与资料快照
 ```
 
-## 每层只管自己的事
+原生包无独立 HTTP listener、无 Python、无第二模型 API、无假模型。不依赖原委派主插件才能启动，但协作时复用已有委派能力。
 
-- `launch.py`：启动、就绪检查、停止本项目子进程；均绑定本机，不改变原 DSH 进程或全局配置。
-- `bootstrap.py`：只首次写入校园预设；以后不覆盖学生的模型选择和提示词。秘密只在忽略的 `.local`。
-- `store.py`：本机单进程状态、版本、哈希、学生确认、资料副本、归档输出。RLock 保护操作，临时文件 + replace 保存项目记录。不是跨进程数据库事务。
-- `tool.py`：模型能读写草稿、登记来源和提交报告，不能调用“学生确认”。按需披露，最多返 12 个文件摘录，每个 3000 字，减少重复上下文。
-- `app.py`：人类浏览的确认页、CSRF token、来源检查、页面和文件下载，以及明确标记的本地规则演示端点。新增路由没有取代底座聊天/资料引擎。
-- `presets/`：独立维护校园对话规则与人设，不改底座提示词源文件。
+## 每层维护范围
 
-## 关键行为
+- `index.js`：DSH tools/systemPrompt/skills/connection 注册与生命周期；原生 Agent 身份、当前 Session 权限、所有者请求校验。不直接操作 CLI。
+- `store.js`：单进程串行写入、原子项目记录替换、稳定创建请求去重、版本检查、学生确认与报告约束。
+- `documents.js`：复用 npm 库解析 DOCX、导出 Word 和 ZIP。PDF 只保存副本，不假装解析。
+- `client.js`：使用 DSH React / slots / layout 实现原生面板与标题栏按钮；不另建网站。
+- `skills/`：每次最多两个需求问题、资料不可信、来源核验、最少必要委派和报告规则；可独立维护。
 
-草稿 → 学生确认版本 → 生成报告。修改任何需求字段会清空确认。并发旧页面提交通过 revision 拒绝覆盖，报告留存输入版本。来源一律待核验；没有真实证据不会自动升格为已验证。
+确认只能通过 DSH 所有者面板进行；模型 action enum 无 confirm，且项目绑定真实 exec.agent.session。模型 report 必须携带当前 revision，修改需求使旧确认失效。这个约束不涵盖模型在通用聊天里输出任意文本，不能声称是全工具权限沙箱。
 
-需求确认针对项目需求版本；追加附件和来源不会重写需求，但新导出报告会包含当时资料快照。旧导出包是不可变快照，不能代表后续资料更新。
+DSH 当前 AgentRegistry 提供 `list()`，原生列表据此解析真实已打开主对话，再过滤外部 Harness 和 subagent，不依赖其他宿主的 roots() 假设。
 
-只让独立子问题进入伙伴咨询；每轮咨询预算 2，不把完整历史重复转发，不自动重试失败委派。多模型不作为必需依赖，一个有效主模型就可以使用主要流程。
+文件只导入副本、不执行用户提供的任意文件路径；来源网址限制 HTTP(S) 且不含登录凭据。导出有序文件名与随机前缀，原报告和过程快照留存。文件摘录传给模型时有长度与数量上限，避免反复塞入全量文件。
 
-## 需要继续验证
-
-- 真实 DeepSeek 模型的需求追问质量、campus_project 按需加载及报告链路。
-- DSH headless / SDK 的认证与实际子问题咨询。已检测到官方 CLI，但本机 headless 凭据缺失；SDK 权限行为不等同于 CLI extra_args。
-- Windows 真机启动与所有第三方模型。脚本提供不等于实测通过。
-- 底座升级会影响内部 launcher 接口；先更新版本锁定、再做最小启动与对话回归。
-- 多租户、远程公开部署、OCR 与复杂文件整理不在初版验收范围。
+数据库、多租户服务、OCR、自动来源真伪判定与全 CLI 真实验收不在本版范围。升级不改变 DSH 主模型、凭据、原委派安装或逻辑。

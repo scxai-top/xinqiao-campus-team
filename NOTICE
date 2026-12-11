@@ -1,15 +1,12 @@
-鑫桥伙伴 / Xinqiao Campus Team
+鑫桥伙伴：DSH 原生校园需求工作台
 Copyright 2026 单蔡鑫
-开发者：单蔡鑫
+开发者及维护者：单蔡鑫
 联系邮箱：3239004397@qq.com
-项目地址：https://github.com/scxai-top/xinqiao-campus-team
+项目：https://github.com/scxai-top/xinqiao-campus-team
 
-本项目是基于 DeepTutor 1.7.6 的校园场景适配与扩展，非完全从零开发。
-DeepTutor: Copyright its respective contributors, Apache License 2.0.
-Upstream: https://github.com/HKUDS/DeepTutor
-Release source revision: 9fb92e0e84b9c5bebf684438964a3750c2a4ec5d
+当前主交付为 dsh-plugin/，独立第三方 DeepSeek Harness 插件，非官方产品。
+校园代码与流程采用 Apache-2.0。依赖 docx、mammoth、fflate 保留随附许可。
+DSH、现有委派插件、模型、商标与其他依赖继续属于各自权利人。
 
-本仓库的 xinqiao/ 校园扩展、流程规则和相关文档由单蔡鑫项目维护。
-原开源底座、模型、DSH 及其他依赖的权利仍归各自作者。
-分发及修改请遵守 LICENSE，保留适用的版权和归属声明，并说明修改。
-本声明不将底座、依赖或 AI 生成的未经核实内容宣称为独立原创成果。
+早期网页尝试移至 legacy-web/ 与 docs/legacy-web/，原始版权与第三方声明保留，
+不打包到当前 DSH 原生插件，也不作为本版独立原创底座宣传。
